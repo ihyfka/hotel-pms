@@ -1,39 +1,40 @@
 import pg from "pg";
-import {
-  AllocationsRepository,
-  allocationsRepository,
-} from "./allocations.repository.js";
-import {
-  reservationsRepository,
-  ReservationsRepository,
-} from "../reservations/reservations.repository.js";
-import { roomsRepository, RoomsRepository } from "../rooms/rooms.repository.js";
 import { withTransaction } from "../../config/database.js";
-import { CreateAllocationInput } from "@hotel-pms/validations";
 import { AppError } from "../../shared/errors/AppError.js";
 import { ErrorCodes } from "../../shared/errors/errorCodes.js";
+import { auditService } from "../audit/audit.service.js";
+import { roomsRepository } from "../rooms/rooms.repository.js";
+import { reservationsRepository } from "../reservations/reservations.repository.js";
+import {
+  allocationsRepository,
+  AllocationsRepository,
+} from "./allocations.repository.js";
+import type { RoomAllocation, StaffRole } from "../../shared/types/index.js";
+import type {
+  CreateAllocationInput,
+  ReassignAllocationInput,
+} from "../../shared/validations/index.js";
 
 export class AllocationsService {
   constructor(
     private readonly repo: AllocationsRepository = allocationsRepository,
-    private readonly resRepo: ReservationsRepository = reservationsRepository,
-    private readonly roomsRepo: RoomsRepository = roomsRepository,
   ) {}
 
   async allocateRoom(
+    hotelId: string,
     input: CreateAllocationInput,
-    assignedBy?: string,
+    actor: { id: string; role: StaffRole },
     externalClient?: pg.PoolClient,
-  ) {
-    const execute = async (client: pg.PoolClient) => {
-      // 1. Verify reservation exists and is confirmed or checked_in
-      const reservation = await this.resRepo.findReservationById(
+  ): Promise<RoomAllocation> {
+    const run = async (client: pg.PoolClient) => {
+      const reservation = await reservationsRepository.findById(
+        hotelId,
         input.reservationId,
         client,
       );
       if (!reservation) {
         throw AppError.notFound(
-          `Reservation with ID ${input.reservationId} not found`,
+          `Reservation ${input.reservationId} not found`,
           ErrorCodes.RESERVATION_NOT_FOUND,
         );
       }
@@ -43,125 +44,207 @@ export class AllocationsService {
         reservation.status !== "checked_in"
       ) {
         throw AppError.badRequest(
-          `Cannot allocate room to reservation with status '${reservation.status}'. Only confirmed or checked-in reservations can be allocated.`,
-          ErrorCodes.INVALID_RESERVATION_STATUS,
+          `Only confirmed or checked-in reservations can be allocated (current: ${reservation.status})`,
+          ErrorCodes.INVALID_STATUS_TRANSITION,
         );
       }
 
-      // 2. Verify reservation has no existing active allocation
-      const existingResAlloc =
-        await this.repo.findActiveAllocationByReservationId(
-          input.reservationId,
-          client,
-        );
-      if (existingResAlloc) {
+      const existingAlloc = await this.repo.findActiveByReservationId(
+        hotelId,
+        input.reservationId,
+        client,
+      );
+      if (existingAlloc) {
         throw AppError.conflict(
-          `Reservation ${reservation.reservationNumber} already has an active room allocation`,
+          `Reservation ${reservation.reservationNumber} already has an active allocation`,
           ErrorCodes.RESERVATION_ALREADY_ALLOCATED,
         );
       }
 
-      // 3. Verify room exists and is operational
-      const room = await this.roomsRepo.findRoomById(input.roomId, client);
+      const room = await roomsRepository.findRoomById(
+        hotelId,
+        input.roomId,
+        client,
+      );
       if (!room) {
         throw AppError.notFound(
-          `Room with ID ${input.roomId} not found`,
+          `Room ${input.roomId} not found`,
           ErrorCodes.ROOM_NOT_FOUND,
         );
       }
 
-      if (room.maintenanceStatus !== "operational") {
-        throw AppError.conflict(
-          `Cannot allocate room ${room.roomNumber}: room maintenance status is '${room.maintenanceStatus}'`,
-          ErrorCodes.ROOM_NOT_OPERATIONAL,
+      if (room.roomTypeId !== reservation.roomTypeId) {
+        throw AppError.badRequest(
+          `Room ${room.roomNumber} (${room.roomTypeName}) does not match reservation tier (${reservation.roomTypeName})`,
+          ErrorCodes.ROOM_TIER_MISMATCH,
         );
       }
 
-      // Range derived from reservation check-in and check-out dates
       const rangeStart = new Date(`${reservation.checkInDate}T14:00:00Z`);
       const rangeEnd = new Date(`${reservation.checkOutDate}T11:00:00Z`);
 
-      // 4. Verify room has no overlapping active allocation
-      const isOverlapping = await this.repo.hasOverlappingActiveAllocation(
-        input.roomId,
-        rangeStart,
-        rangeEnd,
-        undefined,
-        client,
-      );
-      if (isOverlapping) {
-        throw AppError.conflict(
-          `Room ${room.roomNumber} already has an active allocation for the requested dates`,
-          ErrorCodes.ROOM_ALREADY_ALLOCATED,
-        );
-      }
-
-      // 5. Insert into room_allocations
       try {
-        const allocation = await this.repo.createAllocation(
+        const allocation = await this.repo.create(
           {
-            reservationId: input.reservationId,
-            roomId: input.roomId,
+            hotelId,
+            reservationId: reservation.id,
+            roomId: room.id,
             assignedRangeStart: rangeStart,
             assignedRangeEnd: rangeEnd,
-            assignedBy: input.assignedBy || assignedBy || "staff",
+            assignedBy: actor.id,
             notes: input.notes,
           },
           client,
         );
-        return allocation!;
+
+        await auditService.log(
+          {
+            hotelId,
+            actorId: actor.id,
+            actorRole: actor.role,
+            action: "allocation.created",
+            entityType: "room_allocation",
+            entityId: allocation.id,
+            metadata: {
+              reservationNumber: reservation.reservationNumber,
+              roomNumber: room.roomNumber,
+            },
+          },
+          client,
+        );
+
+        return allocation;
       } catch (err: any) {
-        if (err.code === "23P01") {
+        if (err.code === "23P01" || err.code === "23505") {
           throw AppError.conflict(
-            `Room ${room.roomNumber} has an overlapping allocation constraint violation`,
+            `Room ${room.roomNumber} is already allocated for overlapping dates`,
             ErrorCodes.ROOM_ALREADY_ALLOCATED,
-          );
-        }
-        if (err.code === "23505") {
-          throw AppError.conflict(
-            `Reservation ${reservation.reservationNumber} already has an allocation (unique constraint)`,
-            ErrorCodes.RESERVATION_ALREADY_ALLOCATED,
           );
         }
         throw err;
       }
     };
 
-    if (externalClient) {
-      return execute(externalClient);
-    }
-    return withTransaction(execute);
+    return externalClient ? run(externalClient) : withTransaction(run);
   }
 
-  async getAllocationById(id: string) {
-    const allocation = await this.repo.findAllocationById(id);
-    if (!allocation) {
-      throw AppError.notFound(
-        `Allocation with ID ${id} not found`,
-        ErrorCodes.NOT_FOUND,
+  async reassignRoom(
+    hotelId: string,
+    input: ReassignAllocationInput,
+    actor: { id: string; role: StaffRole },
+  ): Promise<RoomAllocation> {
+    return withTransaction(async (client) => {
+      const reservation = await reservationsRepository.findById(
+        hotelId,
+        input.reservationId,
+        client,
       );
-    }
-    return allocation;
-  }
+      if (!reservation) {
+        throw AppError.notFound(
+          `Reservation ${input.reservationId} not found`,
+          ErrorCodes.RESERVATION_NOT_FOUND,
+        );
+      }
 
-  async getActiveAllocationByReservationId(
-    reservationId: string,
-    client?: pg.PoolClient,
-  ) {
-    return this.repo.findActiveAllocationByReservationId(reservationId, client);
-  }
+      if (
+        reservation.status !== "confirmed" &&
+        reservation.status !== "checked_in"
+      ) {
+        throw AppError.badRequest(
+          `Cannot reassign room for reservation in status '${reservation.status}'`,
+          ErrorCodes.INVALID_STATUS_TRANSITION,
+        );
+      }
 
-  async cancelAllocation(id: string) {
-    const allocation = await this.getAllocationById(id);
-    if (allocation.releasedAt != null) {
-      throw AppError.badRequest(
-        `Allocation is already released`,
-        ErrorCodes.BAD_REQUEST,
+      const newRoom = await roomsRepository.findRoomById(
+        hotelId,
+        input.newRoomId,
+        client,
       );
-    }
+      if (!newRoom) {
+        throw AppError.notFound(
+          `Room ${input.newRoomId} not found`,
+          ErrorCodes.ROOM_NOT_FOUND,
+        );
+      }
+      if (newRoom.roomTypeId !== reservation.roomTypeId) {
+        throw AppError.badRequest(
+          `Room ${newRoom.roomNumber} does not match reservation tier`,
+          ErrorCodes.ROOM_TIER_MISMATCH,
+        );
+      }
+      if (newRoom.isBlocked || newRoom.outOfOrder) {
+        throw AppError.conflict(
+          `Room ${newRoom.roomNumber} is blocked or out of order`,
+          ErrorCodes.ROOM_OUT_OF_ORDER,
+        );
+      }
 
-    const updated = await this.repo.updateAllocationStatus(id, "cancelled");
-    return updated!;
+      const previousAlloc = await this.repo.findActiveByReservationId(
+        hotelId,
+        reservation.id,
+        client,
+      );
+
+      if (previousAlloc) {
+        await this.repo.release(hotelId, previousAlloc.id, actor.id, client);
+        if (reservation.status === "checked_in") {
+          await roomsRepository.updateOccupancyAndHousekeeping(
+            hotelId,
+            previousAlloc.roomId,
+            "vacant",
+            "dirty",
+            client,
+          );
+        }
+      }
+
+      const rangeStart = new Date(`${reservation.checkInDate}T14:00:00Z`);
+      const rangeEnd = new Date(`${reservation.checkOutDate}T11:00:00Z`);
+
+      const nextAlloc = await this.repo.create(
+        {
+          hotelId,
+          reservationId: reservation.id,
+          roomId: newRoom.id,
+          assignedRangeStart: rangeStart,
+          assignedRangeEnd: rangeEnd,
+          assignedBy: actor.id,
+          notes: input.notes,
+        },
+        client,
+      );
+
+      if (reservation.status === "checked_in") {
+        await roomsRepository.updateOccupancyAndHousekeeping(
+          hotelId,
+          newRoom.id,
+          "occupied",
+          undefined,
+          client,
+        );
+      }
+
+      await auditService.log(
+        {
+          hotelId,
+          actorId: actor.id,
+          actorRole: actor.role,
+          action: "allocation.reassigned",
+          entityType: "room_allocation",
+          entityId: nextAlloc.id,
+          metadata: {
+            reservationNumber: reservation.reservationNumber,
+            previousRoomNumber: previousAlloc?.roomNumber ?? null,
+            newRoomNumber: newRoom.roomNumber,
+            notes: input.notes ?? null,
+          },
+        },
+        client,
+      );
+
+      return nextAlloc;
+    });
   }
 }
 

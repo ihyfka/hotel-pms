@@ -2,23 +2,46 @@ import { Router } from "express";
 import { paymentsController } from "./payments.controller.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
-import { validate } from "../../middleware/validate.js";
-import { createPaymentSchema } from "@hotel-pms/validations";
+import { resolveHotelContext } from "../../middleware/hotelContext.js";
 
 const router = Router();
-const allowedRoles = ["admin", "owner", "manager", "front_desk"];
 
-router.use(authenticate, authorize(allowedRoles));
-
+// public guest checkout with signed webhook
 router.post(
-  "/payments",
-  validate({ body: createPaymentSchema }),
-  paymentsController.createPayment,
+  "/payments/bachs/checkout",
+  resolveHotelContext,
+  paymentsController.createBachsCheckout.bind(paymentsController),
+);
+router.post(
+  "/payments/webhooks/bachs",
+  resolveHotelContext,
+  paymentsController.bachsWebhook.bind(paymentsController),
 );
 
+// staff payment ledger operations
 router.get(
-  "/payments/reservation/:id",
-  paymentsController.getPaymentByReservationId,
+  "/payments/reservation/:reservationId",
+  authenticate,
+  authorize(["frontdesk", "manager", "superadmin"]),
+  paymentsController.listByReservation.bind(paymentsController),
+);
+router.post(
+  "/payments/manual",
+  authenticate,
+  authorize(["frontdesk", "manager"]),
+  paymentsController.recordManual.bind(paymentsController),
+);
+router.post(
+  "/payments/:id/refund",
+  authenticate,
+  authorize(["manager"]),
+  paymentsController.refund.bind(paymentsController),
+);
+router.post(
+  "/payments/resolve-no-room/:reservationId",
+  authenticate,
+  authorize(["manager"]),
+  paymentsController.resolveNoRoom.bind(paymentsController),
 );
 
 export const paymentsRouter: Router = router;

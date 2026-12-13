@@ -1,177 +1,242 @@
 import { Request, Response, NextFunction } from "express";
+import { env } from "../../config/env.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { ErrorCodes } from "../../shared/errors/errorCodes.js";
+import { reservationsService } from "./reservations.service.js";
 import {
-  reservationsService,
-  ReservationsService,
-} from "./reservations.service.js";
-import {
-  frontDeskService,
-  FrontDeskService,
-} from "../frontDesk/frontDesk.service.js";
-import {
-  CreateReservationInput,
-  UpdateReservationInput,
-  QueryReservationsInput,
-} from "@hotel-pms/validations";
+  cancelReservationSchema,
+  checkInSchema,
+  guestBookingSchema,
+  guestLookupSchema,
+  guestRescheduleSchema,
+  queryReservationsSchema,
+  staffRescheduleSchema,
+  walkInReservationSchema,
+} from "../../shared/validations/index.js";
 
 export class ReservationsController {
-  constructor(
-    private readonly service: ReservationsService = reservationsService,
-    private readonly fdService: FrontDeskService = frontDeskService,
-  ) {}
-
-  checkIn = async (req: Request, res: Response, next: NextFunction) => {
+  // public guest portal
+  async createGuestBooking(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const { roomId } = req.body || {};
-      const operator = req.user?.email || req.user?.id || "staff";
-      const result = await this.fdService.checkIn(
-        { reservationId: id, roomId },
-        operator,
+      const input = guestBookingSchema.parse(req.body);
+      const result = await reservationsService.createGuestBooking(
+        req.hotelId!,
+        input,
       );
-
-      return res.status(200).json({
-        success: true,
-        data: result,
-        message: "Guest checked in successfully",
-      });
+      return res.status(201).json({ success: true, data: result });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  checkOut = async (req: Request, res: Response, next: NextFunction) => {
+  async lookupGuestBooking(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const operator = req.user?.email || req.user?.id || "staff";
-      const result = await this.fdService.checkOut(
-        { reservationId: id },
-        operator,
+      const { reservationNumber, contact } = guestLookupSchema.parse(req.query);
+      const reservation = await reservationsService.lookupGuestBooking(
+        req.hotelId!,
+        reservationNumber,
+        contact,
       );
-
-      return res.status(200).json({
-        success: true,
-        data: result,
-        message: "Guest checked out successfully",
-      });
+      return res.status(200).json({ success: true, data: reservation });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  createReservation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async guestCancel(req: Request, res: Response, next: NextFunction) {
     try {
-      const input = req.body as CreateReservationInput;
-      const role = req.user?.role;
-      const reservation = await this.service.createReservation(input, role);
-
-      return res.status(201).json({
-        success: true,
-        data: reservation,
-        message: "Reservation created successfully",
-      });
+      const { reservationNumber, contact } = guestLookupSchema.parse(req.body);
+      const reason =
+        typeof req.body.reason === "string" ? req.body.reason : undefined;
+      const result = await reservationsService.guestCancelBooking(
+        req.hotelId!,
+        reservationNumber,
+        contact,
+        reason,
+      );
+      return res.status(200).json({ success: true, data: result });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  listReservations = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async guestReschedule(req: Request, res: Response, next: NextFunction) {
     try {
-      const query = req.query as unknown as QueryReservationsInput;
-      const result = await this.service.listReservations(query);
+      const input = guestRescheduleSchema.parse(req.body);
+      const result = await reservationsService.guestRescheduleBooking(
+        req.hotelId!,
+        input,
+      );
+      return res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      return next(err);
+    }
+  }
 
+  // staff operations
+  async list(req: Request, res: Response, next: NextFunction) {
+    try {
+      const filters = queryReservationsSchema.parse(req.query);
+      const result = await reservationsService.listReservations(
+        req.hotelId!,
+        filters,
+      );
       return res.status(200).json({
         success: true,
         data: result.data,
         pagination: result.pagination,
       });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  getReservationById = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async getById(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const reservation = await this.service.getReservationById(id);
-
-      return res.status(200).json({
-        success: true,
-        data: reservation,
-      });
+      const reservation = await reservationsService.getReservation(
+        req.hotelId!,
+        String(req.params.id),
+      );
+      return res.status(200).json({ success: true, data: reservation });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  updateReservation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async listGuests(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const input = req.body as UpdateReservationInput;
-      const updated = await this.service.updateReservation(id, input);
-
-      return res.status(200).json({
-        success: true,
-        data: updated,
-        message: "Reservation updated successfully",
-      });
+      const guests = await reservationsService.listGuests(req.hotelId!);
+      return res.status(200).json({ success: true, data: guests });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  cancelReservation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async getGuest(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const cancelled = await this.service.cancelReservation(id);
-
-      return res.status(200).json({
-        success: true,
-        data: cancelled,
-        message: "Reservation cancelled successfully",
-      });
+      const result = await reservationsService.getGuest(
+        req.hotelId!,
+        String(req.params.id),
+      );
+      return res.status(200).json({ success: true, data: result });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  confirmReservation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ) => {
+  async createWalkIn(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
-      const confirmed = await this.service.confirmReservation(id);
-
-      return res.status(200).json({
-        success: true,
-        data: confirmed,
-        message: "Reservation confirmed successfully",
-      });
+      const input = walkInReservationSchema.parse(req.body);
+      const reservation = await reservationsService.createWalkIn(
+        req.hotelId!,
+        input,
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(201).json({ success: true, data: reservation });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
+
+  async checkIn(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = checkInSchema.parse(req.body ?? {});
+      const reservation = await reservationsService.checkIn(
+        req.hotelId!,
+        String(req.params.id),
+        input,
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(200).json({ success: true, data: reservation });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async checkOut(req: Request, res: Response, next: NextFunction) {
+    try {
+      const reservation = await reservationsService.checkOut(
+        req.hotelId!,
+        String(req.params.id),
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(200).json({ success: true, data: reservation });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async cancel(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { reason } = cancelReservationSchema.parse(req.body ?? {});
+      const reservation = await reservationsService.cancelReservation(
+        req.hotelId!,
+        String(req.params.id),
+        reason,
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(200).json({ success: true, data: reservation });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async markNoShow(req: Request, res: Response, next: NextFunction) {
+    try {
+      const reservation = await reservationsService.markNoShow(
+        req.hotelId!,
+        String(req.params.id),
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(200).json({ success: true, data: reservation });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async reschedule(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = staffRescheduleSchema.parse(req.body);
+      const result = await reservationsService.rescheduleReservation(
+        req.hotelId!,
+        String(req.params.id),
+        input,
+        { id: req.user!.id, role: req.user!.role },
+      );
+      return res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async processNoShows(req: Request, res: Response, next: NextFunction) {
+    try {
+      const cronHeader = req.headers["x-cron-secret"];
+      const isCronAuthorized =
+        typeof cronHeader === "string" && cronHeader === env.CRON_SECRET;
+
+      if (!isCronAuthorized && !req.user) {
+        return next(
+          AppError.unauthorized(
+            "Valid cron secret or staff authentication required",
+            ErrorCodes.UNAUTHORIZED,
+          ),
+        );
+      }
+
+      const actor = req.user
+        ? { id: req.user.id, role: req.user.role }
+        : { id: null, role: "system_cron" };
+
+      const result = await reservationsService.processNoShows(
+        req.hotelId!,
+        actor,
+      );
+      return res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      return next(err);
+    }
+  }
 }
 
 export const reservationsController = new ReservationsController();

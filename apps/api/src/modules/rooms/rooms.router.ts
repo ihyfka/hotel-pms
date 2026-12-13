@@ -1,70 +1,55 @@
 import { Router } from "express";
 import { roomsController } from "./rooms.controller.js";
-import { validate } from "../../middleware/validate.js";
-import { optionalAuthenticate } from "../../middleware/authenticate.js";
-import {
-  createRoomSchema,
-  updateRoomSchema,
-  updateRoomStatusSchema,
-  queryRoomsSchema,
-  createRoomTypeSchema,
-} from "./rooms.schemas.js";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { resolveHotelContext } from "../../middleware/hotelContext.js";
 
 const router = Router();
 
-// Room Board Overview (Answers "what's happening right now?")
-router.get("/rooms/board", optionalAuthenticate, roomsController.getRoomBoard);
+// public + staff tier & dynamic availability endpoints
+router.get(
+  "/rooms/tiers",
+  resolveHotelContext,
+  roomsController.listTiers.bind(roomsController),
+);
+router.get(
+  "/rooms/availability",
+  resolveHotelContext,
+  roomsController.getAvailability.bind(roomsController),
+);
 
-// Room Inventory CRUD
+// manager tier pricing/details edit
+router.patch(
+  "/rooms/tiers/:id",
+  authenticate,
+  authorize(["manager"]),
+  roomsController.updateTier.bind(roomsController),
+);
+
+// staff room inventory & orthogonal status endpoints
 router.get(
   "/rooms",
-  optionalAuthenticate,
-  validate({ query: queryRoomsSchema }),
-  roomsController.listRooms,
+  authenticate,
+  authorize(["frontdesk", "manager", "superadmin"]),
+  roomsController.listRooms.bind(roomsController),
 );
-
-router.post(
-  "/rooms",
-  optionalAuthenticate,
-  validate({ body: createRoomSchema }),
-  roomsController.createRoom,
-);
-
-router.get("/rooms/:id", optionalAuthenticate, roomsController.getRoomById);
-
-router.patch(
+router.get(
   "/rooms/:id",
-  optionalAuthenticate,
-  validate({ body: updateRoomSchema }),
-  roomsController.updateRoom,
+  authenticate,
+  authorize(["frontdesk", "manager", "superadmin"]),
+  roomsController.getRoom.bind(roomsController),
 );
-
-// Status Management & Transitions
 router.patch(
-  "/rooms/:id/status",
-  optionalAuthenticate,
-  validate({ body: updateRoomStatusSchema }),
-  roomsController.updateRoomStatus,
+  "/rooms/:id/housekeeping",
+  authenticate,
+  authorize(["frontdesk", "manager"]),
+  roomsController.updateHousekeeping.bind(roomsController),
 );
-
-router.get(
-  "/rooms/:id/history",
-  optionalAuthenticate,
-  roomsController.getRoomHistory,
-);
-
-// Room Types
-router.get("/room-types", optionalAuthenticate, roomsController.listRoomTypes);
-router.get(
-  "/room-types/:id",
-  optionalAuthenticate,
-  roomsController.getRoomTypeById,
-);
-router.post(
-  "/room-types",
-  optionalAuthenticate,
-  validate({ body: createRoomTypeSchema }),
-  roomsController.createRoomType,
+router.patch(
+  "/rooms/:id/block",
+  authenticate,
+  authorize(["manager"]),
+  roomsController.updateBlock.bind(roomsController),
 );
 
 export const roomsRouter: Router = router;

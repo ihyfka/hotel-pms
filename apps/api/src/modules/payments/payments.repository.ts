@@ -1,84 +1,67 @@
 import pg from "pg";
 import { query } from "../../config/database.js";
-import { Payment, PaymentDbRow, PaymentMethod } from "./payments.types.js";
-
-export function mapPaymentRow(row: PaymentDbRow): Payment {
-  return {
-    id: row.id,
-    reservationId: row.reservation_id,
-    amount: Number(row.amount),
-    method: row.method,
-    status: row.status,
-    reference: row.reference,
-    notes: row.notes ?? undefined,
-    recordedBy: row.recorded_by,
-    paidAt: row.paid_at,
-    createdAt: row.created_at,
-  };
-}
+import { serializePayment } from "../../shared/utils/serialize.js";
+import type { Payment } from "../../shared/types/index.js";
 
 export class PaymentsRepository {
-  async findPaymentById(
-    id: string,
-    client?: pg.PoolClient,
-  ): Promise<Payment | null> {
-    const sql = `SELECT * FROM payments WHERE id = $1`;
-    const res = client
-      ? await client.query<PaymentDbRow>(sql, [id])
-      : await query<PaymentDbRow>(sql, [id]);
-    if (res.rows.length === 0) return null;
-    return mapPaymentRow(res.rows[0]);
-  }
-
-  async findPaymentByReservationId(
+  async findByReservationId(
+    hotelId: string,
     reservationId: string,
     client?: pg.PoolClient,
-  ): Promise<Payment | null> {
-    const sql = `SELECT * FROM payments WHERE reservation_id = $1`;
+  ): Promise<Payment[]> {
+    const sql = `
+      SELECT * FROM payments
+      WHERE "hotelId" = $1 AND "reservationId" = $2
+      ORDER BY "createdAt" DESC
+    `;
     const res = client
-      ? await client.query<PaymentDbRow>(sql, [reservationId])
-      : await query<PaymentDbRow>(sql, [reservationId]);
-    if (res.rows.length === 0) return null;
-    return mapPaymentRow(res.rows[0]);
+      ? await client.query(sql, [hotelId, reservationId])
+      : await query(sql, [hotelId, reservationId]);
+    return res.rows.map(serializePayment);
   }
 
-  async createPayment(
-    data: {
-      reservationId: string;
-      amount: number;
-      method: PaymentMethod;
-      reference?: string;
-      notes?: string;
-      recordedBy: string;
-    },
+  async findById(
+    hotelId: string,
+    paymentId: string,
     client?: pg.PoolClient,
-  ): Promise<Payment> {
-    const sql = `
-      INSERT INTO payments (
-        reservation_id,
-        amount,
-        method,
-        reference,
-        notes,
-        recorded_by,
-        status
-      ) VALUES ($1, $2, $3, $4, $5, $6, 'completed')
-      RETURNING *;
-    `;
-    const params = [
-      data.reservationId,
-      data.amount,
-      data.method,
-      data.reference ?? null,
-      data.notes ?? null,
-      data.recordedBy,
-    ];
-
+  ): Promise<Payment | null> {
+    const sql = `SELECT * FROM payments WHERE id = $1 AND "hotelId" = $2 LIMIT 1`;
     const res = client
-      ? await client.query<PaymentDbRow>(sql, params)
-      : await query<PaymentDbRow>(sql, params);
+      ? await client.query(sql, [paymentId, hotelId])
+      : await query(sql, [paymentId, hotelId]);
+    return res.rows[0] ? serializePayment(res.rows[0]) : null;
+  }
 
-    return mapPaymentRow(res.rows[0]);
+  async findByProviderEventId(
+    hotelId: string,
+    providerEventId: string,
+    client?: pg.PoolClient,
+  ): Promise<Payment | null> {
+    const sql = `
+      SELECT * FROM payments
+      WHERE "hotelId" = $1 AND "providerEventId" = $2
+      LIMIT 1
+    `;
+    const res = client
+      ? await client.query(sql, [hotelId, providerEventId])
+      : await query(sql, [hotelId, providerEventId]);
+    return res.rows[0] ? serializePayment(res.rows[0]) : null;
+  }
+
+  async findByProviderReference(
+    hotelId: string,
+    providerReference: string,
+    client?: pg.PoolClient,
+  ): Promise<Payment | null> {
+    const sql = `
+      SELECT * FROM payments
+      WHERE "hotelId" = $1 AND "providerReference" = $2
+      LIMIT 1
+    `;
+    const res = client
+      ? await client.query(sql, [hotelId, providerReference])
+      : await query(sql, [hotelId, providerReference]);
+    return res.rows[0] ? serializePayment(res.rows[0]) : null;
   }
 }
 

@@ -1,50 +1,53 @@
 import { Request, Response, NextFunction } from "express";
-import { reportsService, ReportsService } from "./reports.service.js";
+import { reportsService } from "./reports.service.js";
+import {
+  createShiftHandoverNoteSchema,
+  queryReportDateSchema,
+} from "../../shared/validations/index.js";
 
 export class ReportsController {
-  constructor(private readonly service: ReportsService = reportsService) {}
-
-  getAdr = async (req: Request, res: Response, next: NextFunction) => {
+  async shiftSummary(req: Request, res: Response, next: NextFunction) {
     try {
-      const date = req.query.date as string | undefined;
-      const report = await this.service.getAdr(date);
-
-      return res.status(200).json({
-        success: true,
-        data: report,
-      });
+      const { date, shiftName } = queryReportDateSchema.parse(req.query);
+      const summary = await reportsService.getShiftSummary(
+        req.hotelId!,
+        date,
+        shiftName,
+        {
+          id: req.user!.id,
+          name: req.user!.name,
+          workerId: req.user!.workerId,
+        },
+      );
+      return res.status(200).json({ success: true, data: summary });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  getArrivals = async (req: Request, res: Response, next: NextFunction) => {
+  async addHandoverNote(req: Request, res: Response, next: NextFunction) {
     try {
-      const date = req.query.date as string | undefined;
-      const report = await this.service.getArrivals(date);
-
-      return res.status(200).json({
-        success: true,
-        data: report,
-      });
+      const input = createShiftHandoverNoteSchema.parse(req.body);
+      const note = await reportsService.addShiftHandoverNote(
+        req.hotelId!,
+        input,
+        req.user!.id,
+      );
+      return res.status(201).json({ success: true, data: note });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 
-  getDepartures = async (req: Request, res: Response, next: NextFunction) => {
+  async executive(req: Request, res: Response, next: NextFunction) {
     try {
-      const date = req.query.date as string | undefined;
-      const report = await this.service.getDepartures(date);
-
-      return res.status(200).json({
-        success: true,
-        data: report,
-      });
+      const { date } = queryReportDateSchema.parse(req.query);
+      const report = await reportsService.getExecutiveReport(req.hotelId!, date);
+      return res.status(200).json({ success: true, data: report });
     } catch (err) {
-      next(err);
+      return next(err);
     }
-  };
+  }
 }
 
 export const reportsController = new ReportsController();
