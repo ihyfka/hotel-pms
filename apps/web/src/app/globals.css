@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+:root {
+  --pms-bg: #f7f6f2;
+  --pms-surface: #ffffff;
+  --pms-surface-subtle: #f1f0e9;
+  --pms-surface-hover: #e9e7de;
+  --pms-border: #e6e3da;
+  --pms-border-focus: #476354;
+
+  --pms-text-main: #26332c;
+  --pms-text-secondary: #606b62;
+  --pms-text-muted: #7d857d;
+  --pms-text-inverse: #ffffff;
+
+  --pms-brand: #476354;
+  --pms-brand-hover: #354d40;
+  --pms-brand-subtle: #eef2ed;
+
+  --pms-status-success: #047857;
+  --pms-status-success-bg: #ecfdf5;
+  --pms-status-success-border: #a7f3d0;
+
+  --pms-status-warning: #b45309;
+  --pms-status-warning-bg: #fffbeb;
+  --pms-status-warning-border: #fde68a;
+
+  --pms-status-danger: #b91c1c;
+  --pms-status-danger-bg: #fef2f2;
+  --pms-status-danger-border: #fecaca;
+
+  --pms-status-info: #1d4ed8;
+  --pms-status-info-bg: #eff6ff;
+  --pms-status-info-border: #bfdbfe;
+
+  --pms-radius-sm: 0.375rem;
+  --pms-radius-md: 0.5rem;
+  --pms-radius-lg: 1rem;
+  --pms-radius-full: 9999px;
+
+  --pms-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --pms-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --pms-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  --background: var(--pms-bg);
+  --foreground: var(--pms-text-main);
+  color-scheme: light;
+  accent-color: var(--pms-brand);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-main), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-main), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background-color: rgb(71 99 84 / 0.18);
+  color: var(--pms-text-main);
+}
+
+body {
+  background-color: var(--pms-bg);
+  color: var(--pms-text-main);
+  font-family: var(--font-main, ui-sans-serif, system-ui, -apple-system, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+select,
+textarea {
+  color: var(--pms-text-main);
+}
+
+/* native <dialog> modal scroll containment & backdrop styling */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* accessible visually-hidden utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* form invalid state only after user interaction */
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--pms-status-danger);
+}
+
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--pms-border-focus);
+  outline-offset: 2px;
+}
+
+/* branded select & form control theming */
+@supports (appearance: base-select) {
+
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker(select) {
+    background-color: var(--pms-surface);
+    color: var(--pms-text-main);
+    border: 1px solid var(--pms-border);
+    border-radius: var(--pms-radius-md);
+    box-shadow: var(--pms-shadow-lg);
+    padding: 0.25rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+  }
+
+  select::picker-icon {
+    color: currentColor;
+    opacity: 0.7;
+  }
+
+  select option {
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--pms-radius-sm);
+    cursor: pointer;
+  }
+
+  select option:hover,
+  select option:checked {
+    background-color: var(--pms-surface-subtle);
+  }
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 150ms ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* responsive semantic table container */
+.pms-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.pms-card {
+  background-color: var(--pms-surface);
+  border: 1px solid var(--pms-border);
+  border-radius: var(--pms-radius-lg);
+  box-shadow: var(--pms-shadow-sm);
+}
+
+.pms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--pms-radius-md);
+  transition: all 150ms ease;
+  cursor: pointer;
+}
+
+.pms-btn-primary {
+  background-color: var(--pms-brand);
+  color: var(--pms-text-inverse);
+  border: 1px solid transparent;
+}
+
+.pms-btn-primary:hover:not(:disabled) {
+  background-color: var(--pms-brand-hover);
+}
+
+.pms-btn-secondary {
+  background-color: var(--pms-surface);
+  color: var(--pms-text-main);
+  border: 1px solid var(--pms-border);
+}
+
+.pms-btn-secondary:hover:not(:disabled) {
+  background-color: var(--pms-surface-subtle);
+}
+
+.pms-btn-danger {
+  background-color: var(--pms-status-danger);
+  color: var(--pms-text-inverse);
+  border: 1px solid transparent;
+}
+
+.pms-btn-danger:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.pms-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
