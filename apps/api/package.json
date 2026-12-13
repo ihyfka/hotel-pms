@@ -1,16 +1,15 @@
 {
   "name": "@hotel-pms/api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && tsc-alias",
+    "build": "tsc && tsc-alias && node scripts/copy-migrations.mjs",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:migrate": "tsx src/db/migrator.ts up",
-    "db:migrate:down": "tsx src/db/migrator.ts down",
+    "db:migrate": "node dist/db/migrator.js",
     "db:seed": "tsx src/db/seeds/index.ts"
   },
   "dependencies": {
