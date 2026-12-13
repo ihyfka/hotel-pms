@@ -32,6 +32,6 @@ dist-ssr
 /out/
 /build
 .turbo
-apps/web/
-db
+/db
+./apps/web
 notes.txt
