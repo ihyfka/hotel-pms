@@ -1,15 +1,24 @@
-export type PaymentMethod = "card" | "cash" | "transfer" | "other";
+export type PaymentMethod = "bachs" | "card" | "cash" | "transfer" | "other";
 export type PaymentStatus = "pending" | "succeeded" | "failed" | "refunded";
 
 export interface Payment {
   id: string;
+  hotelId: string;
   reservationId: string;
-  amount: number;
   method: PaymentMethod;
+  amount: string;
   status: PaymentStatus;
-  reference: string;
-  notes?: string;
-  recordedBy: string;
-  paidAt: Date;
-  createdAt: Date;
+  providerReference: string;
+  providerEventId: string | null;
+  checkoutUrl: string | null;
+  paidAt: string | null;
+  recordedBy: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface BachsCheckoutSession {
+  payment: Payment;
+  checkoutUrl: string;
+  expiresAt: string;
 }

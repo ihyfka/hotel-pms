@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../shared/errors/AppError.js";
 import { ErrorCodes } from "../shared/errors/errorCodes.js";
+import type { StaffRole } from "../shared/types/common.js";
 
-export function authorize(allowedRoles: string[]) {
+export function authorize(allowedRoles: StaffRole[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user) {
       return next(

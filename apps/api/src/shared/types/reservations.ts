@@ -1,7 +1,9 @@
-import type { RoomType } from "./rooms.js";
+import type { RoomAllocation } from "./allocations.js";
+import type { RoomTierCode } from "./rooms.js";
+
+export type ReservationSource = "walk_in" | "website" | "ota";
 
 export type ReservationStatus =
-  | "pending"
   | "pending_payment"
   | "confirmed"
   | "checked_in"
@@ -11,50 +13,54 @@ export type ReservationStatus =
   | "expired"
   | "payment_received_no_room";
 
-export type ReservationSource = "walk_in" | "website" | "ota";
-
 export interface Guest {
   id: string;
+  hotelId: string;
   name: string;
   email: string | null;
   phone: string | null;
-  idNumber: string | null;
-  notes: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  firstName?: string;
-  lastName?: string;
+  createdAt: string;
+  updatedAt: string;
+  stayCount?: number;
 }
 
 export interface Reservation {
   id: string;
-  reservationNumber?: string;
-  guestId: string;
+  hotelId: string;
+  reservationNumber: string;
   roomTypeId: string;
-  source: ReservationSource;
+  roomTypeCode?: RoomTierCode;
+  roomTypeName?: string;
+  guestId: string;
+  guestName?: string;
+  guestEmail?: string | null;
+  guestPhone?: string | null;
   checkInDate: string;
   checkOutDate: string;
-  adultCount: number;
-  childCount: number;
-  specialRequests: string | null;
+  source: ReservationSource;
+  totalAmount: string;
+  amountPaid: string;
+  balanceDue: string;
   status: ReservationStatus;
-  totalAmount: number;
-  amountPaid: number;
-  balanceDue: number;
-  paymentReference: string | null;
-  expiresAt: Date | null;
-  confirmedAt: Date | null;
-  checkedInAt: Date | null;
-  checkedOutAt: Date | null;
-  cancelledAt: Date | null;
+  expiresAt: string | null;
+  rescheduledFromId: string | null;
+  rescheduledToId: string | null;
+  specialRequests: string | null;
+  activeAllocation?: RoomAllocation | null;
+  confirmedAt: string | null;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
+  cancelledAt: string | null;
   cancellationReason: string | null;
-  noShowAt: Date | null;
-  refundAmount: number | null;
-  refundedAt: Date | null;
-  refundedBy: string | null;
-  createdBy: string;
-  createdAt: Date;
-  updatedAt: Date;
-  guest?: Guest;
-  roomType?: RoomType;
+  noShowAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CheckInOverrideFlags {
+  allowDirtyRoom?: boolean;
+  allowOutOfOrderRoom?: boolean;
+  allowBlockedRoom?: boolean;
+  allowUnpaidBalance?: boolean;
+  overrideReason?: string;
 }

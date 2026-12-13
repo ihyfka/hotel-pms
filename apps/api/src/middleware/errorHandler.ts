@@ -10,7 +10,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ) {
-  // Handled AppError
+  // handled AppError
   if (err instanceof AppError) {
     logger.warn(
       { code: err.code, statusCode: err.statusCode, details: err.details },
@@ -26,7 +26,7 @@ export function errorHandler(
     });
   }
 
-  // Zod Validation Error
+  // zod validation error
   if (
     err instanceof ZodError ||
     err.name === "ZodError" ||
@@ -44,10 +44,10 @@ export function errorHandler(
     });
   }
 
-  // PostgreSQL Errors
+  // postgreSQL errors
   const pgErr = err as any;
   if (pgErr.code === "23505") {
-    // Unique violation
+    // unique violation
     return res.status(409).json({
       success: false,
       error: {
@@ -59,7 +59,7 @@ export function errorHandler(
   }
 
   if (pgErr.code === "23503") {
-    // Foreign key violation
+    // foreign key violation
     return res.status(400).json({
       success: false,
       error: {
@@ -71,7 +71,7 @@ export function errorHandler(
   }
 
   if (pgErr.code === "23P01") {
-    // Postgres exclusion violation (double booking / overlapping range)
+    // postgres exclusion violation (double booking / overlapping range)
     return res.status(409).json({
       success: false,
       error: {
@@ -83,7 +83,7 @@ export function errorHandler(
     });
   }
 
-  // Unexpected internal server error
+  // unexpected internal server error
   logger.error({ err }, "Unhandled application error");
   return res.status(500).json({
     success: false,

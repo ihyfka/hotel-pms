@@ -1,3 +1,12 @@
+export type StaffRole = "frontdesk" | "manager" | "superadmin";
+
+export type AccountStatus =
+  | "invited"
+  | "pending_activation"
+  | "active"
+  | "suspended"
+  | "deactivated";
+
 export interface PaginationParams {
   page?: number;
   limit?: number;

@@ -1,22 +1,63 @@
-export interface AdrReport {
+import type { PaymentMethod } from "./payments.js";
+
+export interface ShiftPaymentBreakdown {
+  method: PaymentMethod;
+  count: number;
+  total: string;
+}
+
+export interface ShiftHandoverNote {
+  id: string;
+  shiftDate: string;
+  shiftName: string;
+  submittedBy: string;
+  submittedByName?: string;
+  notes: string;
+  createdAt: string;
+}
+
+/**
+ * Strictly scoped for frontdesk handover — excludes ADR, RevPAR,
+ * occupancy trends, and total property revenue.
+ */
+export interface ShiftSummaryReport {
   date: string;
-  adr: number;
-  occupied_rooms: number;
-  total_revenue: number;
+  shiftName: string;
+  staffName: string;
+  staffWorkerId: string;
+  checkInsCompleted: number;
+  checkOutsCompleted: number;
+  inHouseCount: number;
+  pendingArrivalsCount: number;
+  pendingDeparturesCount: number;
+  openHighSeverityIssuesCount: number;
+  shiftPaymentsByMethod: ShiftPaymentBreakdown[];
+  shiftTotalCollected: string;
+  handoverNotes: ShiftHandoverNote[];
 }
 
-export interface ArrivalsReportItem {
-  guest_name: string;
-  reservation_number: string;
-  room_type: string;
-  allocated_room_number: string | null;
-  special_requests: string | null;
-}
-
-export interface DeparturesReportItem {
-  guest_name: string;
-  reservation_number: string;
-  room_number: string;
-  total_amount: number;
-  payment_status: "paid" | "unpaid";
+export interface ExecutiveReport {
+  date: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  occupancyRate: number;
+  totalRevenue: string;
+  adr: string;
+  revPar: string;
+  revenueByTier: {
+    code: string;
+    name: string;
+    revenue: string;
+    reservationsCount: number;
+  }[];
+  dailyOccupancyTrend: {
+    date: string;
+    occupiedRooms: number;
+    occupancyRate: number;
+    revenue: string;
+  }[];
+  arrivalsToday: number;
+  departuresToday: number;
+  noShowsToday: number;
+  unresolvedPaymentIssuesCount: number;
 }

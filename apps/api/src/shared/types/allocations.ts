@@ -1,10 +1,14 @@
 export interface RoomAllocation {
   id: string;
+  hotelId: string;
   reservationId: string;
   roomId: string;
-  assignedAt: Date;
-  assignedBy: string;
-  releasedAt: Date | null;
+  roomNumber?: string;
+  assignedRangeStart: string;
+  assignedRangeEnd: string;
+  assignedBy: string | null;
+  assignedAt: string;
+  releasedAt: string | null;
   releasedBy: string | null;
-  notes?: string;
+  notes: string | null;
 }

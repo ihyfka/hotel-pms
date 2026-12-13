@@ -3,23 +3,32 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { AppError } from "../shared/errors/AppError.js";
 import { ErrorCodes } from "../shared/errors/errorCodes.js";
+import { pool } from "../config/database.js";
+import type { StaffRole } from "../shared/types/common.js";
 
 export interface AuthenticatedUser {
   id: string;
-  email?: string;
-  role: string;
-  permissions?: string[];
+  hotelId: string;
+  workerId: string;
+  email: string;
+  name: string;
+  role: StaffRole;
 }
 
 declare global {
   namespace Express {
     interface Request {
       user?: AuthenticatedUser;
+      hotelId?: string;
     }
   }
 }
 
-export function authenticate(req: Request, _res: Response, next: NextFunction) {
+export async function authenticate(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -33,10 +42,20 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
 
   const token = authHeader.split(" ")[1];
 
+  let decoded: jwt.JwtPayload;
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthenticatedUser;
-    req.user = decoded;
-    return next();
+    const verified = jwt.verify(token, env.JWT_SECRET, {
+      issuer: env.JWT_ISSUER,
+    });
+    if (typeof verified === "string") {
+      return next(
+        AppError.unauthorized(
+          "Malformed authentication token",
+          ErrorCodes.UNAUTHORIZED,
+        ),
+      );
+    }
+    decoded = verified;
   } catch (err: any) {
     if (err.name === "TokenExpiredError") {
       return next(
@@ -50,27 +69,46 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
       ),
     );
   }
-}
 
-/**
- * Optional authentication middleware for endpoints accessible publicly or with extra features when authenticated.
- */
-export function optionalAuthenticate(
-  req: Request,
-  _res: Response,
-  next: NextFunction,
-) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return next();
+  if (
+    typeof decoded.id !== "string" ||
+    typeof decoded.hotelId !== "string" ||
+    typeof decoded.sid !== "string"
+  ) {
+    return next(
+      AppError.unauthorized(
+        "Malformed authentication token",
+        ErrorCodes.UNAUTHORIZED,
+      ),
+    );
   }
 
-  const token = authHeader.split(" ")[1];
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthenticatedUser;
-    req.user = decoded;
-  } catch {
-    // Ignore invalid tokens on optional auth
+    const result = await pool.query(
+      `SELECT u.id, u."hotelId", u."workerId", u.email, u.name, u.role
+       FROM sessions s
+       JOIN users u ON u.id = s."userId" AND u."hotelId" = s."hotelId"
+       WHERE s.id = $1
+         AND s."userId" = $2
+         AND s."hotelId" = $3
+         AND s."revokedAt" IS NULL
+         AND s."expiresAt" > NOW()
+         AND u.status = 'active'`,
+      [decoded.sid, decoded.id, decoded.hotelId],
+    );
+    if (result.rows.length === 0) {
+      return next(
+        AppError.unauthorized(
+          "Session is revoked or expired",
+          ErrorCodes.UNAUTHORIZED,
+        ),
+      );
+    }
+
+    req.user = result.rows[0] as AuthenticatedUser;
+    req.hotelId = req.user.hotelId;
+    return next();
+  } catch (err) {
+    return next(err);
   }
-  return next();
 }
