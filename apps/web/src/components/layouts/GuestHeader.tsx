@@ -8,10 +8,10 @@ import { Menu, X } from "lucide-react";
 import { HOTEL_INFO } from "@/lib/constants";
 
 const CLIENT_NAV_LINKS = [
-  { label: "Rooms", href: "/#rooms" },
-  { label: "Manage Booking", href: "/manage-booking" },
-  { label: "Terms", href: "/terms" },
-  { label: "Privacy", href: "/privacy" },
+  { label: "Rooms", href: "/guest#rooms" },
+  { label: "Manage Booking", href: "/guest/manage-booking" },
+  { label: "Terms", href: "/guest/terms" },
+  { label: "Privacy", href: "/guest/privacy" },
 ];
 
 /**
@@ -35,7 +35,7 @@ export function NotchedGuestNavbar({
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
         <Link
-          href="/"
+          href="/guest"
           className={`${
             transparent
               ? "text-white focus-visible:outline-white"
@@ -60,7 +60,7 @@ export function NotchedGuestNavbar({
           {CLIENT_NAV_LINKS.map((item) => {
             const isActive =
               item.href === pathname ||
-              (item.href === "/#rooms" && pathname === "/");
+              (item.href === "/guest#rooms" && pathname === "/guest");
             return (
               <Link
                 key={item.href}
@@ -84,7 +84,7 @@ export function NotchedGuestNavbar({
 
         <div className="flex items-center gap-2">
           <Link
-            href="/book"
+            href="/guest/book"
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-5 sm:py-2.5 sm:text-sm ${
               transparent
                 ? "border border-white/40 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
@@ -149,7 +149,7 @@ export function GuestFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
           <div className="space-y-3">
             <Link
-              href="/"
+              href="/guest"
               aria-label="Mofe Hotels home"
               className="inline-flex"
             >
@@ -170,7 +170,7 @@ export function GuestFooter() {
             <ul className="space-y-3">
               <li>
                 <Link
-                  href="/book"
+                  href="/guest/book"
                   className="text-(--pms-brand) hover:underline"
                 >
                   Get Reservation
@@ -178,7 +178,7 @@ export function GuestFooter() {
               </li>
               <li>
                 <Link
-                  href="/manage-booking"
+                  href="/guest/manage-booking"
                   className="hover:text-(--pms-text-main) hover:underline"
                 >
                   Manage Booking
@@ -186,7 +186,7 @@ export function GuestFooter() {
               </li>
               <li>
                 <Link
-                  href="/#rooms"
+                  href="/guest#rooms"
                   className="hover:text-(--pms-text-main) hover:underline"
                 >
                   Explore Rooms
@@ -202,7 +202,7 @@ export function GuestFooter() {
             <ul className="space-y-3">
               <li>
                 <Link
-                  href="/terms"
+                  href="/guest/terms"
                   className="hover:text-(--pms-text-main) hover:underline"
                 >
                   Terms
@@ -210,7 +210,7 @@ export function GuestFooter() {
               </li>
               <li>
                 <Link
-                  href="/privacy"
+                  href="/guest/privacy"
                   className="hover:text-(--pms-text-main) hover:underline"
                 >
                   Privacy Policy

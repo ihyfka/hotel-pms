@@ -468,7 +468,7 @@ function BookPageContent() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <Link
-              href="/manage-booking"
+              href="/guest/manage-booking"
               className="pms-btn pms-btn-secondary text-xs"
             >
               Manage This Booking

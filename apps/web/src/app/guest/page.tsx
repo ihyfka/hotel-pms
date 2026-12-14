@@ -110,7 +110,7 @@ export default function GuestHomePage() {
         );
         if (chosen && chosen.availableCount > 0) {
           router.push(
-            `/book?roomTypeId=${chosen.roomTypeId}&checkInDate=${checkInDate}&checkOutDate=${checkOutDate}&guests=${guestCount}`,
+            `/guest/book?roomTypeId=${chosen.roomTypeId}&checkInDate=${checkInDate}&checkOutDate=${checkOutDate}&guests=${guestCount}`,
           );
           return;
         }
@@ -382,7 +382,7 @@ export default function GuestHomePage() {
               </p>
             </div>
             <Link
-              href={`/book?checkInDate=${checkInDate}&checkOutDate=${checkOutDate}`}
+              href={`/guest/book?checkInDate=${checkInDate}&checkOutDate=${checkOutDate}`}
               className="inline-flex items-center gap-2 rounded-full border border-(--pms-border) bg-white px-5 py-3 text-sm font-semibold text-(--pms-text-main) transition-colors hover:bg-(--pms-surface-subtle)"
             >
               Explore all options
@@ -464,7 +464,7 @@ export default function GuestHomePage() {
                         </span>
                       ) : canBook ? (
                         <Link
-                          href={`/book?roomTypeId=${tier.roomTypeId}&checkInDate=${checkInDate}&checkOutDate=${checkOutDate}&guests=${guestCount}`}
+                          href={`/guest/book?roomTypeId=${tier.roomTypeId}&checkInDate=${checkInDate}&checkOutDate=${checkOutDate}&guests=${guestCount}`}
                           className="inline-flex items-center gap-2 rounded-full bg-(--pms-brand) px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-(--pms-brand-hover)"
                         >
                           Choose this tier
@@ -496,14 +496,14 @@ export default function GuestHomePage() {
                 id="lookup-heading"
                 className="mt-2 font-serif text-3xl font-medium tracking-tight"
               >
-                We're here if plans change.
+                We&apos;re here if plans change.
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-(--pms-text-secondary)">
                 Look up your stay with your booking reference and the email or
                 phone number you used when booking.
               </p>
               <Link
-                href="/manage-booking"
+                href="/guest/manage-booking"
                 className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-(--pms-brand) hover:underline"
               >
                 Visit booking support
@@ -575,7 +575,7 @@ export default function GuestHomePage() {
                       <StatusBadge status={lookupResult.status} />
                     </div>
                     <Link
-                      href={`/manage-booking?ref=${encodeURIComponent(
+                      href={`/guest/manage-booking?ref=${encodeURIComponent(
                         lookupResult.reservationNumber,
                       )}&contact=${encodeURIComponent(lookupContact)}`}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-(--pms-brand) hover:underline"
