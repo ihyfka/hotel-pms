@@ -10,11 +10,12 @@ Mofe Hotels PMS is a property management system built for a single small-to-medi
 hotel. It covers the day-to-day operational
 loop of running a property: room availability and status, reservations, guest
 records, room assignment, check-in/check-out, housekeeping and room-issue tracking,
-and payments — all behind role-based staff access (owner, manager, front desk).
+and payments — all behind role-based staff access (owner, manager, front desk). **Staff is the
+primary audience, and the staff-facing side is the intended main entrance to the
+app.** Staff login is at **`/staff/login`**.
 
-A guest-facing booking flow lets visitors check availability and book by room tier
-(the physical room is assigned at check-in). A public marketing site and CMS are
-planned but deprioritized — this repo is the PMS core.
+A guest-facing booking add-on at **`/guest`** lets visitors check availability and book by room tier
+(the physical room is assigned at check-in).
 
 This is currently a demo. It is not intended to hold real guest or
 payment data; see [Technical Notes](#technical-notes) for what that would still
