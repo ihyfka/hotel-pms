@@ -37,7 +37,7 @@ const envSchema = z
         ? z.string().min(32)
         : z.string().default("webhook_secret_key"),
 
-    BACHS_CHECKOUT_BASE_URL: z.string().default("https://checkout.bachs.io"),
+    BACHS_CHECKOUT_BASE_URL: z.string().default("https://sandbox-api.bachs.io"),
 
     CRON_SECRET:
       process.env.NODE_ENV === "production"
