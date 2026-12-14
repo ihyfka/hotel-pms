@@ -246,10 +246,10 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/guest"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--pms-brand) hover:underline"
             >
-              Guest Portal
+              Preview Guest Portal
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

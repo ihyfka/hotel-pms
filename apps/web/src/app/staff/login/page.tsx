@@ -29,11 +29,8 @@ export default function StaffLoginPage() {
       <div className="w-full max-w-sm space-y-5">
         <div className="flex items-center justify-between mb-10">
           <Link
-            href="/"
-            className={`
-              ? "text-white focus-visible:outline-white"
-              : "text-(--pms-text-main)"
-          }`}
+            href="/staff/login"
+            className="text-(--pms-text-main)"
           >
             <Image
               alt="Mofe Hotels"
@@ -43,16 +40,13 @@ export default function StaffLoginPage() {
               className="h-10 w-auto"
             />
           </Link>
-          <h1 className="mt-3 text-2xl font-medium text-(--pms-text-main)">
-            Staff Sign In
-          </h1>
         </div>
 
         <form onSubmit={handleSubmit} className="pms-card space-y-4 p-6">
           {error && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border border-(--pms-status-danger-border) bg-[var(--pms-status-danger-bg)] p-3 text-xs font-semibold text-[var(--pms-status-danger)]"
+              className="flex items-center gap-2 rounded-lg border border-(--pms-status-danger-border) bg-(--pms-status-danger-bg) p-3 text-xs font-semibold text-[var(--pms-status-danger)]"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               {error}
@@ -95,6 +89,7 @@ export default function StaffLoginPage() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 required
+                placeholder="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-(--pms-border) p-3 pr-10 text-sm"
@@ -127,7 +122,7 @@ export default function StaffLoginPage() {
 
         <div className="flex items-center justify-between text-xs text-(--pms-text-muted)">
           <Link
-            href="/"
+            href="/guest"
             className="inline-flex items-center gap-1.5 hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -137,7 +132,7 @@ export default function StaffLoginPage() {
             href="/staff/accept-invite"
             className="text-(--pms-brand) hover:underline"
           >
-            Have an invite token? Activate account
+            Have an invite token?
           </Link>
         </div>
       </div>

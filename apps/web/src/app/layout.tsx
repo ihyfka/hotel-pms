@@ -9,9 +9,9 @@ const PmsMain = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "The Grand Hotel",
+  title: "Mofe Hotels — Property Management System",
   description:
-    "Thoughtful rooms, warm hospitality, and simple booking at The Grand Hotel.",
+    "Operations workspace for Mofe Hotels: room availability, reservations, guest records, housekeeping, and payments.",
 };
 
 export default function RootLayout({
